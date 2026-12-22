@@ -1,0 +1,15 @@
+# Build artifacts
+*.ipk
+*.apk
+bin/
+build_dir/
+staging_dir/
+tmp/
+
+# OS / Editor
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

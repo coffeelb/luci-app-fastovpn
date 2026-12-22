@@ -1,0 +1,94 @@
+name: Build OpenWrt Packages
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Syntax & Backend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          sh -n root/usr/libexec/rpcd/fastovpn
+          sh -n root/usr/libexec/fastovpn/log.sh
+          sh -n root/usr/libexec/fastovpn/pki.sh
+          sh -n root/usr/libexec/fastovpn/render.sh
+          sh -n root/usr/libexec/fastovpn/monitor.sh
+          sh -n root/etc/init.d/fastovpn
+          sh -n root/etc/hotplug.d/iface/95-fastovpn
+          sh -n root/etc/uci-defaults/40_luci-app-fastovpn
+      - name: Check JSON syntax
+        run: |
+          python3 -m json.tool root/usr/share/luci/menu.d/luci-app-fastovpn.json > /dev/null
+          python3 -m json.tool root/usr/share/rpcd/acl.d/luci-app-fastovpn.json > /dev/null
+      - name: Check JS syntax
+        run: |
+          node --check htdocs/luci-static/resources/fastovpn/api.js
+          node --check htdocs/luci-static/resources/view/fastovpn/status.js
+          node --check htdocs/luci-static/resources/view/fastovpn/server.js
+          node --check htdocs/luci-static/resources/view/fastovpn/client.js
+          node --check htdocs/luci-static/resources/view/fastovpn/logs.js
+      - name: Run rpcd backend & PKI tests
+        run: bash tests/test_fastovpn.sh
+
+  build:
+    name: Build (${{ matrix.openwrt }} / .${{ matrix.ext }})
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - openwrt: "25.12.6"
+            sdk_url: "https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
+            ext: "apk"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: luci-app-fastovpn
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib \
+            g++-multilib gettext git libncurses5-dev libssl-dev python3-setuptools \
+            rsync swig unzip zlib1g-dev file wget zstd
+
+      - name: Download OpenWrt SDK
+        run: |
+          wget -q "${{ matrix.sdk_url }}" -O sdk.tar.zst
+          mkdir -p sdk
+          tar --zstd -xf sdk.tar.zst -C sdk --strip-components=1
+          rm sdk.tar.zst
+
+      - name: Build luci-app-fastovpn
+        run: |
+          cp -r luci-app-fastovpn sdk/package/luci-app-fastovpn
+          cd sdk
+          ./scripts/feeds update luci
+          ./scripts/feeds install luci-base
+          make defconfig
+          make -j$(nproc) package/feeds/luci/luci-base/host/compile
+          # Single-package compile avoids triggering full kernel/kmod rebuild
+          make -r -C package/luci-app-fastovpn compile TOPDIR="$PWD" V=s
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          find bin/packages -name "luci-*-fastovpn*.${{ matrix.ext }}" -exec cp {} "$GITHUB_WORKSPACE/dist/" \;
+          ls -la "$GITHUB_WORKSPACE/dist/"
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: luci-app-fastovpn-${{ matrix.openwrt }}-${{ matrix.ext }}
+          path: dist/*
+
+      - name: Publish to GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
