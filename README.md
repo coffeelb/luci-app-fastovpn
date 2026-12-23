@@ -2,6 +2,8 @@
 
 简化的 OpenWrt **OpenVPN（原生 TCP / UDP）** 一键组网 LuCI 插件，界面与体验对齐 `luci-app-fastwg`，可与 `fastwg` 并存（默认网段 `10.77.77.0/24`，接口 `ovpn0`）。
 
+> 完整图文教程（服务端初始化、异地副路由 Site-to-Site 配对、手机/电脑接入及故障排查）请查看 [GUIDE.md](GUIDE.md)。
+
 ## 核心特性
 
 - **原生 TCP / UDP 自由切换**：默认 `tcp` + `1194` 端口，可随时切换 `udp` 或改为 `443` 端口穿透严格防火墙，并内置端口占用冲突检测。
@@ -12,6 +14,16 @@
   - 手机/电脑（`mobile`）：导出单文件内联 `.ovpn` 供官方 OpenVPN Connect 直接导入，支持分流与全局模式（`redirect-gateway def1` + DNS）。
 - **全自动网络与防火墙**：`procd` 独立托管 OpenVPN 进程（不侵入 `/etc/config/openvpn`），自动将 `tun` 接口绑定 `lan` 区域（`network` + `device`）、同步 WAN TCP/UDP 放行规则、按需维护 SNAT，并检测/一键修复 Dropbear `DirectInterface='lan'`。
 - **零闪存磨损日志**：内存日志 `/tmp/fastovpn.log` 自动轮转 + 只读 `logread` 切换。
+
+## 界面预览
+
+### 状态页欢迎界面
+![FastOVPN 状态页欢迎界面预览](docs/images/ui-welcome.png)
+
+### 服务端与对端管理
+![FastOVPN 服务端与对端界面预览](docs/images/ui-server.png)
+
+> 更多界面预览（客户端一键导入、总览与状态、运行日志）见 [GUIDE.md](GUIDE.md)。
 
 ## 运行时依赖
 
