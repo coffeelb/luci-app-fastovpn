@@ -73,7 +73,7 @@ return view.extend({
 		]));
 
 		root.appendChild(E('div', { 'class': 'fastovpn-kpi-grid' }, [
-			api.makeKpi(_('Current Log File'), path, _('RAM directory · Zero Flash wear'), null, 'color:var(--ov-good);font-weight:500;'),
+			api.makeKpi(_('Current Log File'), path, _('Stored in RAM, cleared on reboot'), null, 'color:var(--ov-good);font-weight:500;'),
 			api.makeKpi(_('Entries / Max Lines'), Number(data.line_count || 0) + ' / ' + maxLines, _('%s (auto-trimmed)').format(api.formatBytes(data.size_bytes || 0))),
 			api.makeKpi(_('Errors / Warnings'), errCnt + ' / ' + Number(data.warn_count || 0), _('FastOVPN standalone log only'), 'color:' + (errCnt > 0 ? 'var(--ov-err)' : 'var(--ov-text)') + ';'),
 			api.makeKpi(_('Peer Link Monitor'), monOn ? _('Enabled') : _('Disabled'), monOn ? _('Checks status every 30s') : _('Operations & errors only'),

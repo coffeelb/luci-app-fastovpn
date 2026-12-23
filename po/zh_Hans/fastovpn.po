@@ -236,8 +236,8 @@ msgstr "刷新"
 msgid "Current Log File"
 msgstr "当前日志文件"
 
-msgid "RAM directory · Zero Flash wear"
-msgstr "内存目录 · 零闪存磨损"
+msgid "Stored in RAM, cleared on reboot"
+msgstr "仅存内存，重启后会清空"
 
 msgid "Entries / Max Lines"
 msgstr "条数 / 上限"

@@ -232,7 +232,7 @@ msgstr ""
 msgid "Current Log File"
 msgstr ""
 
-msgid "RAM directory · Zero Flash wear"
+msgid "Stored in RAM, cleared on reboot"
 msgstr ""
 
 msgid "Entries / Max Lines"
